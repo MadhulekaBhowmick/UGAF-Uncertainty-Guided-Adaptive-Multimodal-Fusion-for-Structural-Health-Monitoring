@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>StructureAI — Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00ff87;
+    --cyan: #00cfff;
+    --red: #ff4d4d;
+    --yellow: #ffd166;
+    --orange: #ff9f43;
+    --bg: #040d14;
+    --surface: rgba(255,255,255,0.04);
+    --surface2: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.07);
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'DM Mono', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+ 
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,135,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,135,0.02) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none; z-index: 0;
+  }
+ 
+  /* ── TOPBAR ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 28px;
+    background: rgba(4,13,20,0.9); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--green); }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .live-badge {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 0.75rem; color: var(--green); font-family: var(--mono);
+    background: rgba(0,255,135,0.07); border: 1px solid rgba(0,255,135,0.2);
+    padding: 5px 12px; border-radius: 20px;
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    animation: blink 1.2s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+  .back-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 7px 14px; border-radius: 10px;
+    cursor: pointer; font-size: 0.82rem; font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .back-btn:hover { background: var(--surface2); }
+ 
+  /* ── LAYOUT ── */
+  .main { display: grid; grid-template-columns: 360px 1fr; gap: 20px; padding: 20px 28px; position: relative; z-index: 1; }
+ 
+  /* ── LEFT PANEL ── */
+  .left-panel { display: flex; flex-direction: column; gap: 16px; }
+ 
+  /* ── UPLOAD ZONE ── */
+  .upload-zone {
+    border: 2px dashed rgba(0,255,135,0.2);
+    border-radius: 18px; padding: 30px 20px;
+    text-align: center; background: rgba(0,255,135,0.03);
+    cursor: pointer; transition: border-color 0.3s, background 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .upload-zone.dragover { border-color: var(--green); background: rgba(0,255,135,0.07); }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon { font-size: 2.4rem; margin-bottom: 12px; }
+  .upload-zone h3 { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+  .upload-zone p { font-size: 0.8rem; color: var(--muted); }
+  #preview-wrap { position: relative; }
+  #img-preview {
+    width: 100%; border-radius: 12px; display: none;
+    max-height: 220px; object-fit: cover; margin-top: 12px;
+  }
+  .preview-tag {
+    position: absolute; top: 18px; left: 8px;
+    background: rgba(0,255,135,0.85); color: #040d14;
+    font-size: 0.7rem; font-weight: 700; font-family: var(--mono);
+    padding: 3px 8px; border-radius: 6px; display: none;
+  }
+ 
+  /* ── CARD ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-size: 0.8rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 2px;
+    color: var(--muted); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+ 
+  /* ── IOT PANEL ── */
+  .iot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .iot-item {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px;
+  }
+  .iot-label { font-size: 0.7rem; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .iot-val { font-family: var(--mono); font-size: 1.1rem; font-weight: 500; color: var(--green); }
+  .iot-unit { font-size: 0.65rem; color: var(--muted); margin-left: 2px; }
+  .iot-status { font-size: 0.65rem; margin-top: 3px; }
+  .iot-status.normal { color: var(--green); }
+  .iot-status.warn { color: var(--yellow); }
+  .iot-status.danger { color: var(--red); }
+ 
+  /* ── IOT INPUTS ── */
+  .iot-inputs { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .iot-input-row { display: flex; gap: 8px; align-items: center; }
+  .iot-input-row label { font-size: 0.72rem; color: var(--muted); width: 70px; flex-shrink: 0; font-family: var(--mono); }
+  .iot-input-row input {
+    flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 7px 10px;
+    font-family: var(--mono); font-size: 0.82rem;
+    transition: border-color 0.2s; outline: none;
+  }
+  .iot-input-row input:focus { border-color: rgba(0,255,135,0.3); }
+  .iot-input-row input::placeholder { color: var(--muted); }
+ 
+  /* ── ANALYZE BTN ── */
+  .analyze-btn {
+    width: 100%; padding: 16px;
+    border-radius: 14px; border: none;
+    background: linear-gradient(135deg, var(--green), var(--cyan));
+    color: #040d14; font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1rem; cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .analyze-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,255,135,0.25); }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+ 
+  /* ── RIGHT PANEL ── */
+  .right-panel { display: flex; flex-direction: column; gap: 16px; }
+ 
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    flex: 1; border: 2px dashed var(--border); border-radius: 20px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 400px; color: var(--muted); text-align: center; padding: 40px;
+  }
+  .empty-state .big-icon { font-size: 3.5rem; margin-bottom: 16px; opacity: 0.4; }
+  .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 1.2rem; margin-bottom: 8px; }
+  .empty-state p { font-size: 0.85rem; line-height: 1.6; max-width: 300px; }
+ 
+  /* ── RESULTS PANEL (hidden until analysis) ── */
+  .results { display: none; flex-direction: column; gap: 16px; }
+ 
+  /* ── HEALTH SCORE ── */
+  .health-hero {
+    border-radius: 20px; padding: 28px;
+    display: flex; gap: 24px; align-items: center;
+    border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .health-hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(0,255,135,0.06), rgba(0,207,255,0.03));
+    pointer-events: none;
+  }
+  .score-circle {
+    width: 120px; height: 120px; border-radius: 50%; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 3px solid;
+    position: relative;
+  }
+  .score-num { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; line-height: 1; }
+  .score-pct { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .health-info { flex: 1; }
+  .risk-badge {
+    display: inline-block; padding: 5px 14px; border-radius: 20px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+    margin-bottom: 10px;
+  }
+  .health-info h2 { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+  .health-info p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+ 
+  /* ── METRICS GRID ── */
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .metric {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px;
+  }
+  .metric-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; font-family: var(--mono); margin-bottom: 8px; }
+  .metric-val { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; }
+  .metric-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+ 
+  /* ── FINANCIAL ── */
+  .financial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .fin-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px;
+  }
+  .fin-icon { font-size: 1.4rem; margin-bottom: 8px; }
+  .fin-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: var(--mono); margin-bottom: 4px; }
+  .fin-val { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; }
+  .fin-sub { font-size: 0.75rem; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+ 
+  /* ── RECOMMENDATIONS ── */
+  .reco-list { display: flex; flex-direction: column; gap: 10px; }
+  .reco-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px;
+  }
+  .reco-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+  .reco-text h4 { font-size: 0.88rem; font-weight: 600; margin-bottom: 3px; }
+  .reco-text p { font-size: 0.78rem; color: var(--muted); line-height: 1.55; }
+ 
+  /* ── IOT LIVE PANEL ── */
+  .iot-live-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .iot-live-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; text-align: center;
+  }
+  .iot-live-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: var(--mono); margin-bottom: 6px; }
+  .iot-live-val { font-family: var(--mono); font-size: 1rem; font-weight: 500; }
+  .iot-live-unit { font-size: 0.62rem; color: var(--muted); margin-top: 2px; }
+ 
+  /* ── LOADING SPINNER ── */
+  .spinner { display: none; width: 20px; height: 20px; border: 2px solid rgba(0,0,0,0.3); border-top-color: #040d14; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+ 
+  /* ── PROGRESS BAR ── */
+  .progress-bar-wrap { background: rgba(255,255,255,0.05); border-radius: 6px; height: 6px; overflow: hidden; margin-top: 8px; }
+  .progress-bar { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--green), var(--cyan)); transition: width 1s ease; }
+ 
+  /* ── CRACK VERDICT ── */
+  .crack-verdict {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    display: flex; gap: 16px; align-items: center;
+  }
+  .crack-icon-big { font-size: 2.8rem; }
+  .crack-details h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+  .crack-details p { font-size: 0.83rem; color: var(--muted); line-height: 1.6; }
+  .crack-tag { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; font-family: var(--mono); margin-top: 8px; }
+ 
+  /* ── RESPONSIVE ── */
+  @media(max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: repeat(2,1fr); }
+    .iot-live-grid { grid-template-columns: repeat(3,1fr); }
+    .financial-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+ 
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo">Structure<span>AI</span></div>
+  <div class="topbar-right">
+    <div class="live-badge"><div class="live-dot"></div> IoT Live Feed</div>
+    <a href="/" class="back-btn">← Home</a>
+  </div>
+</header>
+ 
+<!-- MAIN GRID -->
+<div class="main">
+ 
+  <!-- LEFT: UPLOAD + IOT -->
+  <div class="left-panel">
+ 
+    <!-- UPLOAD -->
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div class="upload-zone" id="dropzone">
+        <input type="file" id="fileInput" accept="image/*" onchange="previewImage(event)">
+        <div id="upload-placeholder">
+          <div class="upload-icon">🏗️</div>
+          <h3>Drop structure image here</h3>
+          <p>Walls · Pillars · Beams · Foundations<br>JPG · PNG · TIFF supported</p>
+        </div>
+        <div id="preview-wrap">
+          <img id="img-preview" alt="Preview">
+          <span class="preview-tag" id="preview-tag">LOADED</span>
+        
+          <!-- ✅ CLEAR IMAGE BUTTON -->
+          <button onclick="clearImage()" style="
+            position:absolute;
+            top:10px;
+            right:10px;
+            background:rgba(255,0,0,0.8);
+            border:none;
+            color:white;
+            padding:5px 8px;
+            border-radius:6px;
+            font-size:0.7rem;
+            cursor:pointer;
+          ">
+            ✖ Remove
+          </button>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- IOT LIVE READINGS -->
+    <div class="card">
+      <div class="card-title">📡 IoT Sensor Readings</div>
+      <!-- ✅ CLEAR IOT BUTTON -->
+      <button onclick="clearIoT()" style="
+      margin-top:10px;
+      width:100%;
+      padding:10px; 
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.1);
+      background:rgba(255,0,0,0.08);
+      color:#ff4d4d;
+      font-family:var(--mono);
+      cursor:pointer;
+      ">
+🧹 Clear IoT Values
+</button>
+      <div class="iot-grid">
+        <div class="iot-item">
+          <div class="iot-label">Accel X</div>
+          <div class="iot-val" id="live-ax">—<span class="iot-unit">m/s²</span></div>
+          <div class="iot-status" id="stat-ax">Waiting...</div>
+        </div>
+        <div class="iot-item">
+          <div class="iot-label">Accel Y</div>
+          <div class="iot-val" id="live-ay">—<span class="iot-unit">m/s²</span></div>
+          <div class="iot-status" id="stat-ay">Waiting...</div>
+        </div>
+        <div class="iot-item">
+          <div class="iot-label">Accel Z</div>
+          <div class="iot-val" id="live-az">—<span class="iot-unit">m/s²</span></div>
+          <div class="iot-status" id="stat-az">Waiting...</div>
+        </div>
+        <div class="iot-item">
+          <div class="iot-label">Strain</div>
+          <div class="iot-val" id="live-strain">—<span class="iot-unit">με</span></div>
+          <div class="iot-status" id="stat-strain">Waiting...</div>
+        </div>
+        <div class="iot-item" style="grid-column:span 2">
+          <div class="iot-label">Temperature</div>
+          <div class="iot-val" id="live-temp">—<span class="iot-unit">°C</span></div>
+          <div class="iot-status" id="stat-temp">Waiting...</div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- MANUAL IOT INPUT -->
+    <div class="card">
+      <div class="card-title">⚙️ Manual IoT Override <small style="color:var(--muted);font-size:0.68rem;text-transform:none;letter-spacing:0">(optional)</small></div>
+      <div class="iot-inputs">
+        <div class="iot-input-row"><label>Accel X</label><input id="ax_in" type="number" step="0.01" placeholder="e.g. 0.14"></div>
+        <div class="iot-input-row"><label>Accel Y</label><input id="ay_in" type="number" step="0.01" placeholder="e.g. 0.42"></div>
+        <div class="iot-input-row"><label>Accel Z</label><input id="az_in" type="number" step="0.01" placeholder="e.g. 9.74"></div>
+        <div class="iot-input-row"><label>Strain με</label><input id="strain_in" type="number" step="1" placeholder="e.g. 120"></div>
+        <div class="iot-input-row"><label>Temp °C</label><input id="temp_in" type="number" step="0.1" placeholder="e.g. 25.5"></div>
+        <div class="iot-input-row"><label>Extra</label><input id="extra_in" type="number" step="0.01" placeholder="e.g. 1.0"></div>
+      </div>
+    </div>
+ 
+    <!-- ANALYZE -->
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btn-text">🔍 Run Structural Analysis →</span>
+    </button>
+ 
+  </div>
+ 
+  <!-- RIGHT: RESULTS -->
+  <div class="right-panel">
+ 
+    <!-- EMPTY STATE -->
+    <div class="empty-state" id="emptyState">
+      <div class="big-icon">🏛️</div>
+      <h3>No Analysis Yet</h3>
+      <p>Upload a structural image on the left and click <strong>Run Analysis</strong> to receive a full health report, remaining life estimate, financial impact, and maintenance recommendations.</p>
+    </div>
+ 
+    <!-- RESULTS (shown after analysis) -->
+    <div class="results" id="resultsPanel">
+ 
+      <!-- CRACK VERDICT -->
+      <div class="crack-verdict" id="crackVerdict">
+        <div class="crack-icon-big" id="crackIcon">—</div>
+        <div class="crack-details">
+          <h3 id="crackTitle">—</h3>
+          <p id="crackDesc">—</p>
+          <span class="crack-tag" id="crackTag">—</span>
+        </div>
+      </div>
+ 
+      <!-- HEALTH SCORE HERO -->
+      <div class="health-hero" id="healthHero">
+        <div class="score-circle" id="scoreCircle">
+          <div class="score-num" id="scoreNum">—</div>
+          <div class="score-pct">/ 100</div>
+        </div>
+        <div class="health-info">
+          <span class="risk-badge" id="riskBadge">—</span>
+          <h2 id="healthTitle">—</h2>
+          <p id="healthDesc">—</p>
+          <div class="progress-bar-wrap" style="margin-top:12px">
+            <div class="progress-bar" id="healthBar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- METRICS -->
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-label">Damage Prob.</div>
+          <div class="metric-val" id="m-damage" style="color:var(--red)">—</div>
+          <div class="metric-sub">Fusion model output</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Remaining Life</div>
+          <div class="metric-val" id="m-life" style="color:var(--cyan)">—</div>
+          <div class="metric-sub">Estimated years</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Health Score</div>
+          <div class="metric-val" id="m-health" style="color:var(--green)">—</div>
+          <div class="metric-sub">Out of 100</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Risk Level</div>
+          <div class="metric-val" id="m-risk">—</div>
+          <div class="metric-sub">Classification</div>
+        </div>
+      </div>
+ 
+      <!-- FINANCIAL IMPACT -->
+      <div class="card">
+        <div class="card-title">💰 Financial Impact Assessment</div>
+        <div class="financial-grid">
+          <div class="fin-card">
+            <div class="fin-icon">🔧</div>
+            <div class="fin-label">Immediate Repair Cost</div>
+            <div class="fin-val" id="fin-repair">—</div>
+            <div class="fin-sub" id="fin-repair-sub">Estimated based on damage level</div>
+          </div>
+          <div class="fin-card">
+            <div class="fin-icon">🚨</div>
+            <div class="fin-label">Emergency Cost (if delayed)</div>
+            <div class="fin-val" id="fin-emergency">—</div>
+            <div class="fin-sub" id="fin-emergency-sub">Cost if left unaddressed 2+ years</div>
+          </div>
+          <div class="fin-card">
+            <div class="fin-icon">📈</div>
+            <div class="fin-label">ROI of Early Intervention</div>
+            <div class="fin-val" id="fin-roi" style="color:var(--green)">—</div>
+            <div class="fin-sub" id="fin-roi-sub">Savings vs delayed repair</div>
+          </div>
+          <div class="fin-card">
+            <div class="fin-icon">📅</div>
+            <div class="fin-label">Next Inspection Due</div>
+            <div class="fin-val" id="fin-inspect">—</div>
+            <div class="fin-sub" id="fin-inspect-sub">Recommended inspection timeline</div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- LIVE IOT READINGS (post-analysis) -->
+      <div class="card">
+        <div class="card-title">📡 Sensor Data Used in Analysis</div>
+        <div class="iot-live-grid">
+          <div class="iot-live-item">
+            <div class="iot-live-label">Accel X</div>
+            <div class="iot-live-val" id="r-ax" style="color:var(--cyan)">—</div>
+            <div class="iot-live-unit">m/s²</div>
+          </div>
+          <div class="iot-live-item">
+            <div class="iot-live-label">Accel Y</div>
+            <div class="iot-live-val" id="r-ay" style="color:var(--cyan)">—</div>
+            <div class="iot-live-unit">m/s²</div>
+          </div>
+          <div class="iot-live-item">
+            <div class="iot-live-label">Accel Z</div>
+            <div class="iot-live-val" id="r-az" style="color:var(--cyan)">—</div>
+            <div class="iot-live-unit">m/s²</div>
+          </div>
+          <div class="iot-live-item">
+            <div class="iot-live-label">Strain</div>
+            <div class="iot-live-val" id="r-strain" style="color:var(--yellow)">—</div>
+            <div class="iot-live-unit">με</div>
+          </div>
+          <div class="iot-live-item">
+            <div class="iot-live-label">Temp</div>
+            <div class="iot-live-val" id="r-temp" style="color:var(--orange)">—</div>
+            <div class="iot-live-unit">°C</div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- RECOMMENDATIONS -->
+      <div class="card">
+        <div class="card-title">📋 Maintenance Recommendations</div>
+        <div class="reco-list" id="recoList">
+          <!-- dynamically filled -->
+        </div>
+      </div>
+ 
+    </div>
+  </div>
+</div>
+ 
+<!-- KEEP YOUR ENTIRE HTML + CSS SAME ABOVE -->
+
+<script>
+  const API = "http://127.0.0.1:5001";
+  
+  // ── IMAGE PREVIEW ──
+  function previewImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+  
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.getElementById('img-preview');
+      img.src = e.target.result;
+      img.style.display = 'block';
+  
+      document.getElementById('preview-tag').style.display = 'block';
+      document.getElementById('upload-placeholder').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+  
+  // ── DRAG DROP ──
+  const dz = document.getElementById('dropzone');
+  
+  dz.addEventListener('dragover', e => {
+    e.preventDefault();
+    dz.classList.add('dragover');
+  });
+  
+  dz.addEventListener('dragleave', () => {
+    dz.classList.remove('dragover');
+  });
+  
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+  
+    const files = e.dataTransfer.files;
+    if (files.length) {
+      document.getElementById('fileInput').files = files;
+      previewImage({ target: { files } });
+    }
+  });
+  
+  // ── ANALYZE ──
+  async function analyze() {
+    const file = document.getElementById("fileInput").files[0];
+  
+    const btn = document.getElementById('analyzeBtn');
+    const spinner = document.getElementById('spinner');
+    const text = document.getElementById('btn-text');
+  
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    text.innerText = "Analyzing...";
+  
+    const formData = new FormData();
+  
+    if (file) {
+      formData.append("image", file);
+    }
+  
+    const iotVals = [
+      document.getElementById("ax_in").value || 0,
+      document.getElementById("ay_in").value || 0,
+      document.getElementById("az_in").value || 0,
+      document.getElementById("strain_in").value || 0,
+      document.getElementById("temp_in").value || 0,
+      document.getElementById("extra_in").value || 0
+    ];
+  
+    formData.append("iot_data", iotVals.join(","));
+  
+    try {
+      const res = await fetch(API + "/predict", {
+        method: "POST",
+        body: formData
+      });
+  
+      const data = await res.json();
+  
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+  
+      renderResults(data);
+  
+    } catch (err) {
+      alert("Server error: " + err.message);
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      text.innerText = "🔍 Run Structural Analysis →";
+    }
+  }
+  
+  // ── RENDER RESULTS (FINAL CLEAN VERSION) ──
+  function renderResults(data) {
+  
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('resultsPanel').style.display = 'flex';
+  
+    const isCracked = data.crack_label === "Crack Detected";
+  
+    // ── CRACK ──
+    document.getElementById('crackIcon').textContent = isCracked ? "🔴" : "🟢";
+    document.getElementById('crackTitle').textContent = data.crack_label || "-";
+    document.getElementById('crackDesc').textContent =
+      data.crack_probability
+        ? `Confidence: ${(data.crack_probability * 100).toFixed(1)}%`
+        : "No image data";
+    document.getElementById('crackTag').textContent =
+      isCracked ? "DAMAGE" : "SAFE";
+  
+    // ── METRICS ──
+    const health = data.health_score || 0;
+  
+    document.getElementById('scoreNum').textContent = health;
+    document.getElementById('m-health').textContent = health + "%";
+    document.getElementById('m-risk').textContent = data.risk || "-";
+    document.getElementById('m-life').textContent = data.life || "-";
+  
+    document.getElementById('m-damage').textContent =
+      data.damage_probability !== undefined
+        ? (data.damage_probability * 100).toFixed(1) + "%"
+        : "-";
+  
+    // ── IOT ──
+    if (data.iot_data) {
+      const iot = data.iot_data;
+  
+      document.getElementById('live-ax').innerHTML = iot.accel_x ?? "—";
+      document.getElementById('live-ay').innerHTML = iot.accel_y ?? "—";
+      document.getElementById('live-az').innerHTML = iot.accel_z ?? "—";
+      document.getElementById('live-strain').innerHTML = iot.strain ?? "—";
+      document.getElementById('live-temp').innerHTML = iot.temp ?? "—";
+  
+      document.getElementById('r-ax').textContent = iot.accel_x ?? "—";
+      document.getElementById('r-ay').textContent = iot.accel_y ?? "—";
+      document.getElementById('r-az').textContent = iot.accel_z ?? "—";
+      document.getElementById('r-strain').textContent = iot.strain ?? "—";
+      document.getElementById('r-temp').textContent = iot.temp ?? "—";
+    }
+  
+    // ── FINANCIAL ──
+    document.getElementById('fin-repair').textContent = data.financial?.repair_cost || "-";
+    document.getElementById('fin-emergency').textContent = data.financial?.emergency_cost || "-";
+    document.getElementById('fin-roi').textContent = data.financial?.roi || "-";
+    document.getElementById('fin-inspect').textContent = data.financial?.inspection || "-";
+  
+    // ── RECOMMENDATIONS ──
+    const recoList = document.getElementById('recoList');
+    recoList.innerHTML = "";
+  
+    if (data.recommendations) {
+      data.recommendations.forEach(r => {
+        const div = document.createElement("div");
+        div.className = "reco-item";
+        div.innerHTML = `
+          <div class="reco-icon">⚙️</div>
+          <div class="reco-text"><p>${r}</p></div>
+        `;
+        recoList.appendChild(div);
+      });
+    }
+  
+    // ── SCROLL ──
+    document.getElementById('resultsPanel').scrollIntoView({
+      behavior: 'smooth'
+    });
+  }
+  // ── CLEAR IMAGE ──
+function clearImage() {
+  const input = document.getElementById("fileInput");
+  const img = document.getElementById("img-preview");
+
+  input.value = "";              // remove file
+  img.src = "";
+  img.style.display = "none";
+
+  document.getElementById('preview-tag').style.display = 'none';
+  document.getElementById('upload-placeholder').style.display = 'block';
+}
+
+// ── CLEAR IOT ──
+function clearIoT() {
+  document.getElementById("ax_in").value = "";
+  document.getElementById("ay_in").value = "";
+  document.getElementById("az_in").value = "";
+  document.getElementById("strain_in").value = "";
+  document.getElementById("temp_in").value = "";
+  document.getElementById("extra_in").value = "";
+}
+  </script>
+  </body>
+  </html>

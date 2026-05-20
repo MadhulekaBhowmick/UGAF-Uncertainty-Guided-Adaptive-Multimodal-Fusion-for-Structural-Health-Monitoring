@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>StructureAI — Structural Health Monitoring</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00ff87;
+    --cyan: #00cfff;
+    --red: #ff4d4d;
+    --yellow: #ffd166;
+    --bg: #040d14;
+    --surface: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.07);
+    --text: #e2e8f0;
+    --muted: #64748b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+ 
+  /* ── GRID BG ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,135,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,135,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+ 
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 48px;
+    background: rgba(4,13,20,0.8);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem; font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--green); }
+  .nav-badge {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.78rem; color: var(--green);
+    background: rgba(0,255,135,0.08);
+    border: 1px solid rgba(0,255,135,0.2);
+    padding: 5px 12px; border-radius: 20px;
+  }
+  .pulse {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.4; transform:scale(0.8); }
+  }
+ 
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    text-align: center;
+    padding: 120px 24px 60px;
+    position: relative; z-index: 1;
+  }
+  .hero-tag {
+    font-size: 0.72rem; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--cyan);
+    background: rgba(0,207,255,0.08);
+    border: 1px solid rgba(0,207,255,0.2);
+    padding: 6px 16px; border-radius: 20px;
+    margin-bottom: 28px;
+    display: inline-block;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.8rem, 6vw, 5.5rem);
+    font-weight: 800; line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 20px;
+  }
+  .hero h1 .accent { color: var(--green); }
+  .hero p.sub {
+    font-size: 1.1rem; color: var(--muted);
+    max-width: 520px; line-height: 1.7;
+    margin-bottom: 40px;
+  }
+  .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .btn-primary {
+    padding: 14px 32px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, var(--green), var(--cyan));
+    color: #040d14; font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 35px rgba(0,255,135,0.3); }
+  .btn-secondary {
+    padding: 14px 32px; border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+    cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-secondary:hover { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.07); }
+ 
+  /* ── FLOATING STATS ── */
+  .hero-stats {
+    display: flex; gap: 32px; margin-top: 56px; flex-wrap: wrap; justify-content: center;
+  }
+  .stat {
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--green), var(--cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-label { font-size: 0.78rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+  .stat-divider { width: 1px; background: var(--border); }
+ 
+  /* ── FEATURE CARDS ── */
+  .section { padding: 80px 48px; position: relative; z-index: 1; max-width: 1100px; margin: auto; }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800;
+    letter-spacing: -1px; margin-bottom: 8px;
+  }
+  .section-sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 40px; }
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px;
+    transition: border-color 0.3s, transform 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .feature-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .feature-card:hover { border-color: rgba(0,255,135,0.2); transform: translateY(-4px); }
+  .feature-card:hover::before { opacity: 1; }
+  .feature-icon {
+    width: 46px; height: 46px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; margin-bottom: 16px;
+  }
+  .feature-card h3 { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+  .feature-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.65; }
+ 
+  /* ── HOW IT WORKS ── */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 16px; }
+  .step {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; text-align: center;
+  }
+  .step-num {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid rgba(0,255,135,0.4);
+    color: var(--green); font-family: 'Syne', sans-serif; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px; font-size: 0.9rem;
+  }
+  .step h4 { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; }
+  .step p { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+ 
+  /* ── CTA BANNER ── */
+  .cta-banner {
+    margin: 0 48px 80px;
+    background: linear-gradient(135deg, rgba(0,255,135,0.06), rgba(0,207,255,0.06));
+    border: 1px solid rgba(0,255,135,0.15);
+    border-radius: 24px; padding: 56px;
+    text-align: center; position: relative; z-index: 1; overflow: hidden;
+  }
+  .cta-banner::before {
+    content: ''; position: absolute;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(0,255,135,0.1), transparent 70%);
+    top: -80px; right: -80px; pointer-events: none;
+  }
+  .cta-banner h2 { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; margin-bottom: 12px; }
+  .cta-banner p { color: var(--muted); margin-bottom: 28px; }
+ 
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 48px;
+    display: flex; justify-content: space-between; align-items: center;
+    position: relative; z-index: 1;
+    font-size: 0.82rem; color: var(--muted);
+  }
+  footer .logo { font-size: 1rem; }
+</style>
+</head>
+<body>
+ 
+<!-- NAV -->
+<nav>
+  <div class="logo">Structure<span>AI</span></div>
+  <div class="nav-badge"><div class="pulse"></div> IoT Sensors Active</div>
+</nav>
+ 
+<!-- HERO -->
+<section class="hero">
+  <span class="hero-tag">🏗 AI-Powered Infrastructure Analysis</span>
+  <h1>Predict Failure<br>Before It <span class="accent">Happens</span></h1>
+  <p class="sub">Upload a photo of any structure. Our fusion AI instantly detects cracks, measures damage severity, and tells you how many years — and dollars — you have left.</p>
+  <div class="hero-btns">
+    <a href="/dashboard" class="btn-primary">🔍 Start Analysis →</a>
+    <a href="#how" class="btn-secondary">How it works</a>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">97.3%</div><div class="stat-label">Detection Accuracy</div></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><div class="stat-num">5</div><div class="stat-label">IoT Sensor Feeds</div></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><div class="stat-num">50yr</div><div class="stat-label">Life Prediction</div></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><div class="stat-num">Real-time</div><div class="stat-label">Risk Assessment</div></div>
+  </div>
+</section>
+ 
+<!-- FEATURES -->
+<div class="section">
+  <p class="section-title">What StructureAI Does</p>
+  <p class="section-sub">A complete structural intelligence platform combining computer vision with live sensor data</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(0,255,135,0.1)">🔬</div>
+      <h3>Crack Detection & Classification</h3>
+      <p>CNN-powered vision model classifies cracks as hairline, medium, or severe — trained on thousands of real structural images.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(0,207,255,0.1)">📡</div>
+      <h3>Live IoT Sensor Fusion</h3>
+      <p>Accelerometer X/Y/Z, strain gauge, and temperature data fused with visual features for comprehensive structural health scoring.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(255,209,102,0.1)">📅</div>
+      <h3>Remaining Life Prediction</h3>
+      <p>Estimates remaining structural life in years based on damage probability, environmental factors, and sensor anomalies.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(255,77,77,0.1)">💰</div>
+      <h3>Financial Impact Report</h3>
+      <p>Translates damage level into repair cost estimates and ROI of early intervention vs emergency response costs.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(0,255,135,0.1)">📊</div>
+      <h3>Health Score Dashboard</h3>
+      <p>100-point health score with color-coded risk levels: Healthy, Moderate, High Risk, and Critical — at a single glance.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(0,207,255,0.1)">🤖</div>
+      <h3>Fusion AI Model</h3>
+      <p>Custom multi-modal model combining CNN image features with time-series IoT data for superior accuracy over image-only approaches.</p>
+    </div>
+  </div>
+</div>
+ 
+<!-- HOW IT WORKS -->
+<div class="section" id="how">
+  <p class="section-title">How It Works</p>
+  <p class="section-sub">Four steps from image upload to actionable structural intelligence</p>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h4>Upload Image</h4>
+      <p>Photo of a wall, beam, pillar, or foundation. JPG, PNG, or TIFF accepted.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h4>IoT Data Fused</h4>
+      <p>Live or manual accelerometer, strain, and temperature readings are combined with image features.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h4>AI Analysis</h4>
+      <p>Fusion model predicts damage probability and generates a 0–100 health score with risk classification.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h4>Get Report</h4>
+      <p>Receive remaining life estimate, financial impact, maintenance recommendations, and risk level.</p>
+    </div>
+  </div>
+</div>
+ 
+<!-- CTA -->
+<div class="cta-banner">
+  <h2>Ready to Analyse Your Structure?</h2>
+  <p>Upload a photo now — results in under 3 seconds.</p>
+  <a href="/dashboard" class="btn-primary" style="display:inline-flex">🔍 Begin Analysis →</a>
+</div>
+ 
+<footer>
+  <div class="logo">Structure<span style="color:var(--green)">AI</span></div>
+  <span>Structural Health Monitoring System &nbsp;·&nbsp; IoT + Computer Vision Fusion</span>
+</footer>
+ 
+</body>
+</html>
+ 
